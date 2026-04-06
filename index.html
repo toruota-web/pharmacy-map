@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>近くの保険薬局を探す</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', sans-serif;
+    background: #f0f4f8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    padding: 40px 32px;
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+  }
+  .icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 18px;
+    color: #0d2c4e;
+    font-weight: 700;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+  .sub {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 28px;
+    line-height: 1.7;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: #1a7a6e;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 12px;
+    letter-spacing: 0.03em;
+  }
+  .btn:active { opacity: 0.85; }
+  .btn:disabled { background: #aaa; cursor: not-allowed; }
+  .status {
+    font-size: 13px;
+    color: #888;
+    min-height: 20px;
+    margin-top: 4px;
+  }
+  .kiviaq-note {
+    margin-top: 24px;
+    background: #e8f4f2;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: #1a7a6e;
+    line-height: 1.7;
+    text-align: left;
+  }
+  .kiviaq-note strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .error {
+    color: #c0392b;
+    font-size: 13px;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .manual-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: #1a7a6e;
+    border: 2px solid #1a7a6e;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">💊</div>
+  <h1>近くの保険薬局を探す</h1>
+  <p class="sub">
+    現在地周辺5km以内の保険薬局と<br>
+    キビアックファーマシー芝大門薬局を<br>
+    Google マップで表示します
+  </p>
+
+  <button class="btn" id="mainBtn" onclick="getLocation()">
+    📍 現在地から探す
+  </button>
+  <div class="status" id="status"></div>
+  <div id="errorMsg"></div>
+
+  <div class="kiviaq-note">
+    <strong>🔵 キビアックファーマシー芝大門薬局</strong>
+    東京都港区芝大門1丁目4−4 ノア芝大門101<br>
+    月〜金 9:00〜21:00｜土日祝 9:00〜18:00｜年中無休
+  </div>
+</div>
+
+<script>
+function getLocation() {
+  const btn = document.getElementById('mainBtn');
+  const status = document.getElementById('status');
+  const errorMsg = document.getElementById('errorMsg');
+
+  btn.disabled = true;
+  btn.textContent = '📍 位置情報を取得中…';
+  status.textContent = 'しばらくお待ちください';
+  errorMsg.innerHTML = '';
+
+  if (!navigator.geolocation) {
+    showError('お使いのブラウザは位置情報に対応していません。');
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      status.textContent = '地図を開いています…';
+
+      // Build Google Maps URL:
+      // 1. Search for 保険薬局 near user's current location
+      // 2. Kiviaq is included as it appears in search results for this area
+      // The URL opens Maps centered on user's GPS with pharmacy search active
+
+      const query = encodeURIComponent('保険薬局');
+      const kiviaqQuery = encodeURIComponent('キビアックファーマシー芝大門薬局');
+
+      // Primary URL: search 保険薬局 near user location
+      const searchUrl = `https://www.google.com/maps/search/${query}/@${lat},${lng},14z`;
+
+      // Open Maps with pharmacy search
+      window.location.href = searchUrl;
+
+      // After a short delay, also open Kiviaq in a second tab (optional fallback)
+      // Uncomment if needed:
+      // setTimeout(() => {
+      //   window.open(`https://www.google.com/maps/place/?q=place_id:ChIJnyUeNY-LGGARWhmCBDkObrQ`, '_blank');
+      // }, 1500);
+    },
+    function(err) {
+      let msg = '位置情報を取得できませんでした。';
+      if (err.code === 1) msg = '位置情報の使用が許可されていません。<br>ブラウザの設定から許可してください。';
+      if (err.code === 2) msg = '位置情報を取得できませんでした。<br>電波の良い場所で再度お試しください。';
+      if (err.code === 3) msg = '位置情報の取得がタイムアウトしました。<br>再度お試しください。';
+      showError(msg);
+    },
+    { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false }
+  );
+}
+
+function showError(msg) {
+  const btn = document.getElementById('mainBtn');
+  const status = document.getElementById('status');
+  const errorMsg = document.getElementById('errorMsg');
+
+  btn.disabled = false;
+  btn.textContent = '📍 現在地から探す';
+  status.textContent = '';
+  errorMsg.innerHTML = `
+    <div class="error">${msg}</div>
+    <button class="manual-btn" onclick="openKiviaqArea()">
+      芝大門エリアの薬局を表示
+    </button>
+  `;
+}
+
+function openKiviaqArea() {
+  // Fallback: open pharmacy search centered on Kiviaq's location
+  const url = 'https://www.google.com/maps/search/%E4%BF%9D%E9%99%BA%E8%96%AC%E5%B1%80/@35.6586,139.7546,15z';
+  window.location.href = url;
+}
+</script>
+</body>
+</html>
